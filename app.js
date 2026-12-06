@@ -8,6 +8,7 @@ const today = () => new Date(Date.now() - new Date().getTimezoneOffset()*60000).
 let state = {details:{}, items:[blank()]};
 let pdfUrl;
 let saving = Promise.resolve();
+const snapshotState = () => JSON.parse(JSON.stringify(state));
 const db = new Promise((resolve, reject) => {
   const req = indexedDB.open('schattdorf-spesenrapport', 1);
   req.onupgradeneeded = () => req.result.createObjectStore('drafts');
@@ -25,7 +26,7 @@ function storage(database, write, value) {
 }
 function status(message) { $('status').textContent = message; }
 function save() {
-  const snapshot = structuredClone(state);
+  const snapshot = snapshotState();
   $('result').hidden = true;
   status('Entwurf wird gespeichert …');
   saving = saving.then(async () => {
@@ -301,8 +302,8 @@ async function markPrivatePurchases(file, amount) {
   field.oninput = () => field.setCustomValidity('');
   function redraw() {
     ctx.drawImage(img,0,0);
-    ctx.strokeStyle = '#a51e28';
-    ctx.lineWidth = Math.max(2,canvas.width*.006);
+    ctx.strokeStyle = '#000000';
+    ctx.lineWidth = (5*96/72)*canvas.width/(canvas.clientWidth || canvas.width);
     ctx.lineCap = 'round';
     for (const [x1,y1,x2,y2] of draft ? [...marks,draft.line] : marks) {
       ctx.beginPath();
@@ -414,67 +415,68 @@ function render() {
   for (const key of fields) form.elements[key].value = state.details[key] || (key === 'date' ? today() : '');
   updatePaymentBackup();
   $('expenses').replaceChildren();
-  state.items.forEach((item,index) => {
-    const node = $('position').content.firstElementChild.cloneNode(true);
-    node.querySelector('h3').textContent = 'Position ' + (index + 1);
-    node.querySelector('.remove').onclick = () => {
-      if ((item.files.length || item.what || item.where || item.amount) && !confirm('Diese Position samt Belegen entfernen?')) return;
-      state.items.splice(index,1);
-      if (!state.items.length) state.items.push(blank());
-      render(); change();
-    };
-    for (const key of ['what','where','amount']) {
-      const input = node.querySelector('[name='+key+']');
-      input.value = item[key];
-      input.oninput = () => { input.setCustomValidity(''); item[key] = input.value; change(); };
-    }
-    node.querySelector('.scan').onclick = async () => {
-      if (attaching) return alert('Bitte schliesse zuerst die laufende Belegerfassung ab.');
-      attaching++;
-      try {
-        const photo = await scanCamera();
-        if (!photo || !state.items.includes(item)) return;
-        const corners = await detectDocumentCorners(photo);
-        const cropped = await cropPhoto(photo,corners);
-        const position = state.items.indexOf(item);
-        if (!cropped || position < 0) return;
-        item.files.push({name:'Dokumentscan.jpg',kind:'image',...cropped});
-        renderFiles($('expenses').children[position],item);
-        save();
-      } catch (error) {
-        console.error(error);
-        alert('Der Dokumentenscan konnte nicht übernommen werden.');
-      } finally { attaching--; }
-    };
-    for (const input of node.querySelectorAll('[type=file]')) input.onchange = async () => {
-      const files = Array.from(input.files);
-      input.value = '';
-      if (attaching) return alert('Bitte schliesse zuerst die laufende Belegerfassung ab.');
-      attaching++;
-      try {
-        const errors = [];
-        for (const file of files) {
-          try {
-            const data = await readData(file);
-            const pdf = await PDFLib.PDFDocument.load(data);
-            const narrow = pdf.getPageCount() > 0 && pdf.getPages().every(page => {
-              const {width,height} = page.getCropBox();
-              return (page.getRotation().angle % 180 === 0 ? width : height) <= 260;
-            });
-            item.files.push({name:file.name,kind:'pdf',data,mode:narrow ? 'receipt' : 'page'});
-          } catch { errors.push(file.name); }
-        }
-        if (state.items.includes(item)) {
-          renderFiles($("expenses").children[state.items.indexOf(item)],item);
-          save();
-        }
-        if (errors.length) alert('Diese Dateien konnten nicht gelesen werden: ' + errors.join(', ') + '. Bitte als PDF sichern und erneut hinzufügen.');
-      } finally { attaching--; }
-    };
-    renderFiles(node,item);
-    $('expenses').append(node);
-  });
+  state.items.forEach((item,index) => $('expenses').append(renderPosition(item,index)));
   total();
+}
+function renderPosition(item,index) {
+  const node = $('position').content.firstElementChild.cloneNode(true);
+  node.querySelector('h3').textContent = 'Position ' + (index + 1);
+  node.querySelector('.remove').onclick = () => {
+    if ((item.files.length || item.what || item.where || item.amount) && !confirm('Diese Position samt Belegen entfernen?')) return;
+    state.items.splice(index,1);
+    if (!state.items.length) state.items.push(blank());
+    render(); change();
+  };
+  for (const key of ['what','where','amount']) {
+    const input = node.querySelector('[name='+key+']');
+    input.value = item[key];
+    input.oninput = () => { input.setCustomValidity(''); item[key] = input.value; change(); };
+  }
+  node.querySelector('.scan').onclick = async () => {
+    if (attaching) return alert('Bitte schliesse zuerst die laufende Belegerfassung ab.');
+    attaching++;
+    try {
+      const photo = await scanCamera();
+      if (!photo || !state.items.includes(item)) return;
+      const corners = await detectDocumentCorners(photo);
+      const cropped = await cropPhoto(photo,corners);
+      const position = state.items.indexOf(item);
+      if (!cropped || position < 0) return;
+      item.files.push({name:'Dokumentscan.jpg',kind:'image',...cropped});
+      renderFiles($('expenses').children[position],item);
+      save();
+    } catch (error) {
+      console.error(error);
+      alert('Der Dokumentenscan konnte nicht übernommen werden.');
+    } finally { attaching--; }
+  };
+  for (const input of node.querySelectorAll('[type=file]')) input.onchange = async () => {
+    const files = Array.from(input.files);
+    input.value = '';
+    if (attaching) return alert('Bitte schliesse zuerst die laufende Belegerfassung ab.');
+    attaching++;
+    try {
+      const errors = [];
+      for (const file of files) {
+        try {
+          const data = await readData(file);
+          const pdf = await PDFLib.PDFDocument.load(data);
+          const narrow = pdf.getPageCount() > 0 && pdf.getPages().every(page => {
+            const {width,height} = page.getCropBox();
+            return (page.getRotation().angle % 180 === 0 ? width : height) <= 260;
+          });
+          item.files.push({name:file.name,kind:'pdf',data,mode:narrow ? 'receipt' : 'page'});
+        } catch { errors.push(file.name); }
+      }
+      if (state.items.includes(item)) {
+        renderFiles($("expenses").children[state.items.indexOf(item)],item);
+        save();
+      }
+      if (errors.length) alert('Diese Dateien konnten nicht gelesen werden: ' + errors.join(', ') + '. Bitte als PDF sichern und erneut hinzufügen.');
+    } finally { attaching--; }
+  };
+  renderFiles(node,item);
+  return node;
 }
 for (const key of fields) form.elements[key].oninput = () => {
   const value = form.elements[key].value;
@@ -491,8 +493,13 @@ document.addEventListener('visibilitychange', () => {
   if (!document.hidden) refreshDefaultDate();
 });
 $('add').onclick = () => {
-  state.items.push(blank()); render(); save();
-  $('expenses').lastElementChild.querySelector('[name=what]').focus();
+  const item = blank();
+  const node = renderPosition(item,state.items.length);
+  state.items.push(item);
+  $('expenses').append(node);
+  node.querySelector('[name=what]').focus();
+  node.scrollIntoView({block:'nearest'});
+  save();
 };
 $('clear').onclick = () => {
   if ($('pdf').disabled) return;
@@ -731,7 +738,7 @@ async function makePdf(report) {
       sheet.drawLine({
         start:{x:x+x1*width,y:y+(1-y1)*height},
         end:{x:x+x2*width,y:y+(1-y2)*height},
-        color:rgb(.65,.12,.16),thickness:1.25
+        color:rgb(0,0,0),thickness:5
       });
     }
     write(sheet,amount,x,y-12,9,bold);
@@ -807,6 +814,8 @@ async function makePdf(report) {
   }
   return pdf.save();
 }
+const useMobilePdfActions = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+  (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 form.noValidate = true;
 form.onsubmit = async event => {
   event.preventDefault();
@@ -824,9 +833,8 @@ form.onsubmit = async event => {
       return;
     }
   }
-  const snapshot = structuredClone(state);
-  // Open the tab during the tap so Safari allows the asynchronous PDF to appear.
-  const preview = window.open('', '_blank');
+  const snapshot = snapshotState();
+  const preview = useMobilePdfActions ? null : window.open('', '_blank');
   if (preview) {
     preview.opener = null;
     preview.document.title = 'Spesenbeleg';
@@ -837,13 +845,32 @@ form.onsubmit = async event => {
   try {
     const bytes = await makePdf(snapshot);
     if (pdfUrl) URL.revokeObjectURL(pdfUrl);
-    pdfUrl = URL.createObjectURL(new Blob([bytes],{type:'application/pdf'}));
+    const pdf = new Blob([bytes],{type:'application/pdf'});
+    pdfUrl = URL.createObjectURL(pdf);
     $('pdfLink').href = $('pdfDownload').href = pdfUrl;
+    $('pdfOpen').hidden = useMobilePdfActions;
+    const share = $('pdfShare');
+    share.hidden = true;
+    if (useMobilePdfActions && navigator.canShare && navigator.share) {
+      const data = {files:[new File([pdf],'Spesenbeleg.pdf',{type:pdf.type})]};
+      if (navigator.canShare(data)) {
+        share.hidden = false;
+        share.querySelector('button').onclick = async () => {
+          try { await navigator.share(data); }
+          catch (error) {
+            if (error.name !== 'AbortError') alert('Teilen ist gerade nicht verfügbar. Verwende «PDF laden».');
+          }
+        };
+      }
+    }
     $('result').hidden = false;
-    await saving;
-    if (preview && !preview.closed) preview.location.replace(pdfUrl);
-    else if (!preview) window.location.assign(pdfUrl);
-    else $('pdfLink').focus();
+    if (useMobilePdfActions) {
+      $('result').scrollIntoView({block:'nearest'});
+    } else if (preview && !preview.closed) {
+      preview.location.replace(pdfUrl);
+    } else {
+      $('pdfLink').focus();
+    }
   } catch (error) {
     if (preview && !preview.closed) preview.close();
     console.error(error);
