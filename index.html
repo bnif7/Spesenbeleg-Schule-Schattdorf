@@ -3,7 +3,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="Spesen und Belege für die Schule Schattdorf erfassen und als PDF ausgeben.">
 <meta name="theme-color" content="#f5f6f8"><title>Spesenbeleg · Schule Schattdorf</title>
-<link rel="stylesheet" href="style.css"><script defer src="pdf-lib.min.js"></script><script defer src="app.js?v=pdf-ios"></script>
+<link rel="stylesheet" href="style.css"><script defer src="pdf-lib.min.js"></script><script defer src="app.js"></script>
 </head><body>
 <main>
 <header class="page-header"><div><p class="school">Schule Schattdorf</p><h1>Spesenbeleg</h1></div><img class="logo" src="logo.png" alt="Logo der Schule Schattdorf"></header>
@@ -41,7 +41,7 @@
 <div class="signature"><span>Unterschrift:</span><span class="write-line"></span></div>
 <div class="signature"><span>Visum SL:</span><span class="write-line"></span></div>
 </section>
-<div class="actions"><p id="status" role="status">Entwürfe werden in diesem Browser gespeichert.</p><div class="buttons"><button id="clear" type="button" class="outline">Formular leeren</button><button id="backup" type="button" class="outline">Sicherung exportieren</button><label class="button outline">Sicherung laden<input type="file" id="restore" accept=".json,application/json" hidden></label><button id="pdf" type="submit">PDF erstellen</button></div><div id="result" hidden><span id="pdfOpen"><a id="pdfLink" target="_blank" rel="noopener">PDF öffnen</a> · </span><span id="pdfShare" hidden><button type="button" class="outline">PDF teilen</button> · </span><a id="pdfDownload" download="Spesenbeleg.pdf">PDF laden</a><p>Kassenbelege beim Drucken mit 100 % bzw. «Tatsächliche Grösse» ausgeben.</p></div></div>
+<div class="actions"><p id="status" role="status">Entwürfe werden in diesem Browser gespeichert.</p><div class="buttons"><button id="clear" type="button" class="outline">Formular leeren</button><button id="backup" type="button" class="outline">Sicherung exportieren</button><label class="button outline">Sicherung laden<input type="file" id="restore" accept=".json,application/json" hidden></label><button id="pdf" type="submit">PDF erstellen</button></div><div id="result" hidden><a id="pdfLink" target="_blank" rel="noopener">PDF öffnen</a> · <a id="pdfDownload" download="Spesenbeleg.pdf">PDF laden</a><p>Kassenbelege beim Drucken mit 100 % bzw. «Tatsächliche Grösse» ausgeben.</p></div></div>
 </form>
 </main>
 <dialog id="scan-dialog" aria-labelledby="scan-title">
