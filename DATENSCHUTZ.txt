@@ -1,0 +1,5 @@
+Spesenbeleg – aktualisierte Datenschutzversion
+GitHub Pages: Die vollständigen Dateien und Unterordner (insbesondere scanner-ml/) in den bestehenden Repository-Ordner kopieren. index.html ist die Startdatei. HTTPS aktivieren.
+Sicherungen: Standardmässig Passwortschutz auswählen; bisherige unverschlüsselte JSON-Dateien bleiben importierbar. Passwort sicher aufbewahren.
+Der Scan arbeitet lokal; lokale Modell- und WASM-Dateien müssen vollständig vorhanden sein. Markierte Bildbelege werden beim PDF-Export neu gerastert, damit die geschwärzten Pixel nicht mehr im PDF enthalten sind. Originalbelege bleiben in bearbeitbaren Entwürfen/Backups; PDF-Originalanhänge werden nicht automatisch geschwärzt.
+Nur auf geschützten Schulgeräten verwenden. Browserdaten und Exporte getrennt verwalten.
